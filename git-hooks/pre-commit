@@ -1,0 +1,34 @@
+#!/bin/bash
+# Chronicle pre-commit hook
+# Automatically includes .chronicle file if it has changes
+#
+# This hook runs before every commit and automatically stages
+# the .chronicle file if it has been modified or is untracked.
+# This ensures command history is documented alongside code changes.
+
+# Get the repository root (where .git/ is located)
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null)
+
+# Exit silently if not in a git repository
+[ -z "$repo_root" ] && exit 0
+
+chronicle_file="$repo_root/.chronicle"
+
+# Check if .chronicle file exists
+if [ ! -f "$chronicle_file" ]; then
+    exit 0  # No chronicle file, nothing to do
+fi
+
+# Check if .chronicle has changes
+# First, check if file is tracked and has no modifications
+if git diff --quiet "$chronicle_file" 2>/dev/null && \
+   git ls-files --error-unmatch "$chronicle_file" >/dev/null 2>&1; then
+    # File is tracked and has no changes, skip staging
+    exit 0
+fi
+
+# File has changes or is untracked - add it to staging area
+git add "$chronicle_file" 2>/dev/null
+
+# Exit successfully to allow commit to proceed
+exit 0
